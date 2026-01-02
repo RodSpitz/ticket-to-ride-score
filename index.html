@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket to Ride USA – Score</title>
+
+<style>
+body {
+  font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  background:#f2f2f2;
+  padding:12px;
+}
+h1 { text-align:center; font-size:20px; }
+.player {
+  background:#fff;
+  padding:12px;
+  margin-bottom:14px;
+  border-radius:10px;
+}
+select,input { width:100%; padding:8px; margin-top:6px; font-size:16px; }
+ul { padding-left:18px; }
+.item { display:flex; justify-content:space-between; margin-top:4px; }
+.total { font-weight:bold; margin-top:8px; }
+button { font-size:16px; }
+</style>
+</head>
+
+<body>
+<h1>Ticket to Ride – USA</h1>
+<div id="players"></div>
+
+<script>
+var routePoints={1:1,2:2,3:4,4:7,5:10,6:15};
+
+/* ===== ALL USA ROUTES ===== */
+var routes=[
+["Atlanta–Charleston",2],["Atlanta–Miami",5],["Atlanta–Nashville",1],["Atlanta–New Orleans",4],
+["Boston–Montreal",2],["Boston–New York",2],
+["Calgary–Helena",4],["Calgary–Seattle",4],["Calgary–Vancouver",3],["Calgary–Winnipeg",6],
+["Charleston–Miami",4],
+["Chicago–Duluth",3],["Chicago–Omaha",4],["Chicago–Pittsburgh",3],["Chicago–Saint Louis",2],
+["Dallas–El Paso",4],["Dallas–Houston",1],["Dallas–Little Rock",2],
+["Denver–Helena",4],["Denver–Kansas City",4],["Denver–Omaha",4],["Denver–Phoenix",5],
+["Denver–Salt Lake City",3],["Denver–Santa Fe",2],
+["Duluth–Helena",6],["Duluth–Omaha",2],["Duluth–Sault Ste. Marie",3],
+["El Paso–Houston",6],["El Paso–Los Angeles",6],["El Paso–Phoenix",3],["El Paso–Santa Fe",2],
+["Helena–Kansas City",5],["Helena–Omaha",5],["Helena–Salt Lake City",3],["Helena–Seattle",6],["Helena–Winnipeg",4],
+["Houston–New Orleans",2],
+["Kansas City–Oklahoma City",2],["Kansas City–Saint Louis",2],
+["Las Vegas–Los Angeles",2],["Las Vegas–Salt Lake City",3],
+["Little Rock–Nashville",3],["Little Rock–New Orleans",3],
+["Los Angeles–Phoenix",3],["Los Angeles–San Francisco",3],["Los Angeles–San Francisco (Alt)",3],
+["Miami–New Orleans",6],
+["Montreal–New York",3],["Montreal–Sault Ste. Marie",5],
+["Nashville–Pittsburgh",4],
+["New Orleans–Atlanta",4],["New Orleans–Miami",6],["New Orleans–Little Rock",3],
+["New York–Pittsburgh",2],["New York–Washington",2],
+["Oklahoma City–El Paso",5],["Oklahoma City–Little Rock",2],
+["Omaha–Kansas City",1],
+["Phoenix–Santa Fe",3],
+["Pittsburgh–Raleigh",2],["Pittsburgh–Saint Louis",5],
+["Portland–Salt Lake City",6],["Portland–San Francisco",5],["Portland–Seattle",1],
+["Raleigh–Atlanta",2],["Raleigh–Charleston",2],["Raleigh–Washington",2],
+["Saint Louis–Nashville",2],
+["Salt Lake City–San Francisco",5],["Salt Lake City–Seattle",5],
+["Sault Ste. Marie–Toronto",2],
+["Seattle–Vancouver",1],
+["Toronto–Chicago",4],["Toronto–Montreal",3],["Toronto–Pittsburgh",2],
+["Washington–Raleigh",2],
+["Winnipeg–Duluth",4],["Winnipeg–Helena",4]
+];
+
+/* ===== ALL 30 DESTINATIONS ===== */
+var destinations=[
+["Boston–Miami",12],["Calgary–Phoenix",13],["Calgary–Salt Lake City",7],
+["Chicago–New Orleans",7],["Chicago–Santa Fe",9],["Dallas–New York",11],
+["Denver–El Paso",4],["Denver–Pittsburgh",11],["Duluth–El Paso",10],
+["Duluth–Houston",8],["Helena–Los Angeles",8],["Kansas City–Houston",5],
+["Los Angeles–Chicago",16],["Los Angeles–Miami",20],["Los Angeles–New York",21],
+["Montreal–Atlanta",9],["Montreal–New Orleans",13],["New York–Atlanta",6],
+["Portland–Nashville",17],["Portland–Phoenix",11],["San Francisco–Atlanta",17],
+["San Francisco–New Orleans",16],["Seattle–Los Angeles",9],["Seattle–New York",22],
+["Seattle–Santa Fe",13],["Sault Ste. Marie–Nashville",8],
+["Sault Ste. Marie–Oklahoma City",9],["Toronto–Miami",10],
+["Vancouver–Montreal",20],["Winnipeg–Little Rock",11]
+];
+
+var players=[];
+
+function createPlayer(i){
+  players[i]={r:[],c:[],f:[],rs:0,ds:0,longest:false};
+
+  var d=document.createElement("div");
+  d.className="player";
+
+  var name=document.createElement("input");
+  name.placeholder="Player "+(i+1);
+
+  var rSel=document.createElement("select");
+  rSel.innerHTML="<option value=''>Add Route</option>";
+  for(var x=0;x<routes.length;x++){
+    rSel.innerHTML+="<option value='"+x+"'>"+routes[x][0]+" ("+routes[x][1]+")</option>";
+  }
+
+  var rList=document.createElement("ul");
+
+  rSel.onchange=function(){
+    var x=this.value;
+    if(x===""||players[i].r.indexOf(x)>=0)return;
+    players[i].r.push(x);
+    players[i].rs+=routePoints[routes[x][1]];
+    render(rList,players[i].r,routes,i,"route");
+    update(i);
+  };
+
+  var cSel=document.createElement("select");
+  cSel.innerHTML="<option value=''>Completed Ticket</option>";
+  for(x=0;x<destinations.length;x++){
+    cSel.innerHTML+="<option value='"+x+"'>"+destinations[x][0]+" (+"+destinations[x][1]+")</option>";
+  }
+
+  var cList=document.createElement("ul");
+
+  cSel.onchange=function(){
+    var x=this.value;
+    if(x===""||players[i].c.indexOf(x)>=0)return;
+    players[i].c.push(x);
+    players[i].ds+=destinations[x][1];
+    render(cList,players[i].c,destinations,i,"comp");
+    update(i);
+  };
+
+  var fSel=document.createElement("select");
+  fSel.innerHTML="<option value=''>Failed Ticket</option>";
+  for(x=0;x<destinations.length;x++){
+    fSel.innerHTML+="<option value='"+x+"'>"+destinations[x][0]+" (-"+destinations[x][1]+")</option>";
+  }
+
+  var fList=document.createElement("ul");
+
+  fSel.onchange=function(){
+    var x=this.value;
+    if(x===""||players[i].f.indexOf(x)>=0)return;
+    players[i].f.push(x);
+    players[i].ds-=destinations[x][1];
+    render(fList,players[i].f,destinations,i,"fail");
+    update(i);
+  };
+
+  var chk=document.createElement("input");
+  chk.type="checkbox";
+  chk.onchange=function(){players[i].longest=this.checked;update(i);};
+
+  var total=document.createElement("div");
+  total.className="total";
+  total.innerHTML="Total: 0";
+
+  d.append(name,rSel,rList,cSel,cList,fSel,fList,chk,total);
+  document.getElementById("players").appendChild(d);
+
+  players[i].total=total;
+}
+
+function render(ul,list,data,i,type){
+  ul.innerHTML="";
+  for(var j=0;j<list.length;j++){
+    var x=list[j];
+    var li=document.createElement("li");
+    li.className="item";
+    li.innerHTML=data[x][0];
+
+    var b=document.createElement("button");
+    b.innerHTML="❌";
+    b.onclick=(function(x){
+      return function(){
+        if(type==="route"){players[i].rs-=routePoints[data[x][1]];players[i].r.splice(players[i].r.indexOf(x),1);}
+        if(type==="comp"){players[i].ds-=data[x][1];players[i].c.splice(players[i].c.indexOf(x),1);}
+        if(type==="fail"){players[i].ds+=data[x][1];players[i].f.splice(players[i].f.indexOf(x),1);}
+        render(ul,list,data,i,type);
+        update(i);
+      };
+    })(x);
+
+    li.appendChild(b);
+    ul.appendChild(li);
+  }
+}
+
+function update(i){
+  var bonus=players[i].longest?10:0;
+  players[i].total.innerHTML="Total: "+(players[i].rs+players[i].ds+bonus);
+}
+
+for(var i=0;i<5;i++)createPlayer(i);
+</script>
+</body>
+</html>
